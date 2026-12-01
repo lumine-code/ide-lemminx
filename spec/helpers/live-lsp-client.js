@@ -1,12 +1,7 @@
-const { resolutionContext } = require("./server-resolution");
+const { resolutionContext, requireIde } = require("./server-resolution");
 const childProcess = require("child_process");
 const path = require("path");
 const { pathToFileURL } = require("url");
-const {
-  createMessageConnection,
-  StreamMessageReader,
-  StreamMessageWriter,
-} = require("vscode-jsonrpc/node");
 
 const withTimeout = (promise, label, timeout = 10000) => {
   let timer;
@@ -32,12 +27,7 @@ class LiveLspClient {
   }
 
   clientConfiguration() {
-    return (
-      this.configurationApi ||
-      require(
-        path.join(lumine.packages.resolvePackagePath("ide"), "lib", "workspace-configuration"),
-      )
-    );
+    return this.configurationApi || requireIde("./lib/workspace-configuration");
   }
 
   configurationContext() {
@@ -57,6 +47,8 @@ class LiveLspClient {
   }
 
   async start(managedServer) {
+    const { createMessageConnection, StreamMessageReader, StreamMessageWriter } =
+      requireIde("vscode-jsonrpc/node");
     const launch = await this.adapter.resolveServer(
       resolutionContext({ rootPath: this.rootPath, managedServer }),
     );

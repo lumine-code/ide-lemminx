@@ -1,12 +1,17 @@
+const { createRequire } = require("node:module");
 const path = require("node:path");
 
-function resolutionContext(context = {}) {
+function requireIde(specifier) {
   const clientPath =
-    typeof lumine === "undefined"
-      ? process.env.LUMINE_TEST_IDE_PATH
-      : lumine.packages.resolvePackagePath("ide");
+    typeof lumine !== "undefined" && lumine.packages
+      ? lumine.packages.resolvePackagePath("ide")
+      : process.env.LUMINE_TEST_IDE_PATH;
   if (!clientPath) throw new Error("Server resolution specs require LUMINE_TEST_IDE_PATH.");
-  const { createServerResolver } = require(path.join(clientPath, "lib", "server-resolver"));
+  return createRequire(path.resolve(clientPath, "package.json"))(specifier);
+}
+
+function resolutionContext(context = {}) {
+  const { createServerResolver } = requireIde("./lib/server-resolver");
   const { managedServer = null, ...snapshot } = context;
   return {
     rootPath: process.cwd(),
@@ -27,4 +32,4 @@ function findOnPath(name, env = process.env) {
   );
 }
 
-module.exports = { resolutionContext, findOnPath };
+module.exports = { resolutionContext, findOnPath, requireIde };
