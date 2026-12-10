@@ -97,9 +97,8 @@ jobs:
       - name: Install the exact checksum-verified LemMinX release
         run: node ide-lemminx/spec/helpers/install-server.js "$LEMMINX_VERSION" "$GITHUB_WORKSPACE/lemminx-server" "$GITHUB_ENV"
       - name: Install Linux build dependencies
-        run: |
-          sudo apt-get update || true
-          sudo apt-get install -y xvfb libx11-dev libxkbfile-dev libsecret-1-dev
+        working-directory: lumine
+        run: node script/install-headless-dependencies.js xvfb libx11-dev libxkbfile-dev libsecret-1-dev
       - name: Use HTTPS for public Git dependencies
         run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
       - name: Install adapter dependencies
