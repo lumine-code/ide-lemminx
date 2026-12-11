@@ -23,13 +23,4 @@ function resolutionContext(context = {}) {
   };
 }
 
-function findOnPath(name, env = process.env) {
-  return (
-    resolutionContext().resolver.findExecutables(name, {
-      env,
-      allowShellWrapper: name === "roslyn-language-server",
-    })[0] || null
-  );
-}
-
-module.exports = { resolutionContext, findOnPath, requireIde };
+module.exports = { resolutionContext, requireIde };
