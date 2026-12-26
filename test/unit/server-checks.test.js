@@ -1,4 +1,4 @@
-const { resolutionContext, requireIde } = require("../../spec/helpers/server-resolution");
+const { resolutionContext } = require("../../spec/helpers/server-resolution");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -6,10 +6,8 @@ const test = require("node:test");
 const server = require("../../lib/server");
 const downloadFile = require("../../spec/helpers/server-download");
 const { createProject, removeProject } = require("../../spec/helpers/project");
-const { LiveLspClient } = require("../../spec/helpers/live-lsp-client");
 const { exerciseServer } = require("../../spec/helpers/exercise-server");
-const clientConfiguration = () => requireIde("./lib/workspace-configuration");
-if (process.env.REQUIRE_LEMMINX) clientConfiguration();
+
 test("reject relative paths, directories, invalid JARs and unstable versions", async () => {
   const fixture = createProject();
   try {
@@ -233,12 +231,12 @@ if (process.env.LUMINE_TEST_IDE_PATH) {
     }
   });
   test("standalone configuration uses the actual client API without an editor global", async () => {
+    const { LiveLspClient } = require("../../spec/helpers/live-lsp-client");
     const fixture = createProject();
     try {
       const client = new LiveLspClient(
         { getSettings: async () => ({ xml: { validation: { enabled: false } } }) },
         fixture.rootPath,
-        { configurationApi: clientConfiguration() },
       );
       assert.deepEqual(
         await client.configuration([{ section: "xml.validation" }, { section: "constructor" }]),
@@ -258,7 +256,7 @@ if (process.env.REQUIRE_LEMMINX) {
       const fixture = createProject();
       let client;
       try {
-        const configurationApi = clientConfiguration();
+        const { LiveLspClient } = require("../../spec/helpers/live-lsp-client");
         fs.mkdirSync(fixture.configDirPath);
         const installed = await server.installServer({
           storagePath: fixture.configDirPath,
@@ -283,7 +281,6 @@ if (process.env.REQUIRE_LEMMINX) {
             }),
           },
           fixture.rootPath,
-          { configurationApi },
         );
         await client.start({
           version: installed.version,

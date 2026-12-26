@@ -1,77 +1,24 @@
 const { resolutionContext, requireIde } = require("./server-resolution");
-const childProcess = require("child_process");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
-const withTimeout = (promise, label, timeout = 10000) => {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((_resolve, reject) => {
-      timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeout}ms`)), timeout);
-    }),
-  ]).finally(() => clearTimeout(timer));
-};
+const { LspTestClient } = requireIde("./spec/helpers/live-lsp-client");
 
-class LiveLspClient {
-  constructor(adapter, rootPath, { configurationApi } = {}) {
-    this.adapter = adapter;
-    this.rootPath = rootPath;
-    this.configurationApi = configurationApi;
-    this.notifications = [];
-    this.stderr = "";
+class LiveLspClient extends LspTestClient {
+  constructor(adapter, rootPath) {
+    super(adapter, rootPath, { exitTimeout: 2500 });
     this.registrations = [];
     this.serverRequests = [];
     this.documentVersions = new Map();
     this.sentRequests = [];
   }
 
-  clientConfiguration() {
-    return this.configurationApi || requireIde("./lib/workspace-configuration");
-  }
-
-  configurationContext() {
-    return this.clientConfiguration().configurationContext(
-      this.rootPath,
-      this.launch,
-      this.session,
-    );
-  }
-
-  configuration(items) {
-    return this.clientConfiguration().workspaceConfiguration(
-      this.adapter,
-      items,
-      this.configurationContext(),
-    );
-  }
-
   async start(managedServer) {
-    const { createMessageConnection, StreamMessageReader, StreamMessageWriter } =
-      requireIde("vscode-jsonrpc/node");
     const launch = await this.adapter.resolveServer(
       resolutionContext({ rootPath: this.rootPath, managedServer }),
     );
-    this.launch = launch;
-    this.child = childProcess.spawn(launch.command, launch.args || [], {
-      cwd: launch.cwd || this.rootPath,
-      env: { ...process.env, ...(launch.env || {}) },
-      windowsHide: true,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    this.child.stderr.on("data", (chunk) => (this.stderr += chunk.toString()));
-    this.connection = createMessageConnection(
-      new StreamMessageReader(this.child.stdout),
-      new StreamMessageWriter(this.child.stdin),
-      {
-        error: (message) => (this.stderr += `${message}\n`),
-        warn: (message) => (this.stderr += `${message}\n`),
-        info() {},
-        log() {},
-      },
-    );
-    this.connection.onNotification((method, params) => this.notifications.push({ method, params }));
-    this.connection.onRequest("workspace/configuration", ({ items }) => this.configuration(items));
+    this.connect(launch);
+
     this.connection.onRequest("workspace/applyEdit", () => ({ applied: true }));
     this.connection.onRequest("workspace/workspaceFolders", () => this.workspaceFolders);
     this.connection.onRequest("client/registerCapability", ({ registrations }) => {
@@ -83,11 +30,7 @@ class LiveLspClient {
       return { success: true };
     });
     this.connection.onRequest("window/workDoneProgress/create", () => null);
-    this.child.once("exit", () => this.connection?.dispose());
-    this.child.once("error", (error) => {
-      this.stderr += error.message;
-      this.connection?.dispose();
-    });
+
     this.connection.listen();
 
     const rootUri = pathToFileURL(this.rootPath).href;
@@ -195,11 +138,7 @@ class LiveLspClient {
         params = { ...params, textDocument: { uri: target.uri }, position: target.position };
     }
     this.sentRequests.push({ method, params });
-    return withTimeout(
-      this.connection.sendRequest(method, params),
-      `${this.adapter.displayName} ${method}; stderr: ${this.stderr}`,
-      timeout,
-    );
+    return super.request(method, params, timeout);
   }
 
   open(uri, languageId, text) {
@@ -221,10 +160,6 @@ class LiveLspClient {
     });
   }
 
-  messages(method) {
-    return this.notifications.filter((message) => message.method === method);
-  }
-
   async waitFor(check, label, timeout = 10000) {
     const start = Date.now();
     while (Date.now() - start < timeout) {
@@ -233,25 +168,6 @@ class LiveLspClient {
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     throw new Error(`${label} timed out; stderr: ${this.stderr}`);
-  }
-
-  async stop() {
-    if (!this.connection) return;
-    const exited = new Promise((resolve) => {
-      if (this.child.exitCode !== null) resolve();
-      else this.child.once("exit", resolve);
-    });
-    try {
-      await withTimeout(this.connection.sendRequest("shutdown"), "shutdown", 2500);
-      this.connection.sendNotification("exit");
-    } catch {
-      this.child?.kill();
-    }
-    const timer = setTimeout(() => this.child.kill(), 2500);
-    await withTimeout(exited, "server process exit", 5000);
-    clearTimeout(timer);
-    this.connection.dispose();
-    this.connection = null;
   }
 }
 
