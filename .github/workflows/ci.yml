@@ -48,7 +48,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - run: npm run test:node
+      - run: npm run test:unit
         env:
           REQUIRE_LEMMINX: 1
       - run: npm run lint
@@ -64,7 +64,6 @@ jobs:
       matrix:
         java: ["21.0.13+9", "27.0.1+0"]
     env:
-      LUMINE_JASMINE_REPORTER: list
       LUMINE_TEST_PACKAGES: ide language-xml
       LEMMINX_VERSION: 0.31.2
       REQUIRE_LEMMINX: 1
@@ -123,7 +122,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/.test-home/packages"
           ln -s "$GITHUB_WORKSPACE/ide" "$GITHUB_WORKSPACE/.test-home/packages/ide"
           ln -s "$GITHUB_WORKSPACE/language-xml" "$GITHUB_WORKSPACE/.test-home/packages/language-xml"
-      - name: Run Jasmine specs against the real editor and server
+      - name: Run editor tests against the real editor and server
         working-directory: lumine
         timeout-minutes: 25
-        run: xvfb-run --auto-servernum npm start -- --dev --test ../ide-lemminx/spec
+        run: xvfb-run --auto-servernum node script/test-renderer.js ../ide-lemminx/test/integration

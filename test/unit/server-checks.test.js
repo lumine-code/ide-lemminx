@@ -1,13 +1,13 @@
-const { resolutionContext, requireIde } = require("./server-resolution");
+const { resolutionContext, requireIde } = require("../../spec/helpers/server-resolution");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const server = require("../../lib/server");
-const downloadFile = require("./server-download");
-const { createProject, removeProject } = require("./project");
-const { LiveLspClient } = require("./live-lsp-client");
-const { exerciseServer } = require("./exercise-server");
+const downloadFile = require("../../spec/helpers/server-download");
+const { createProject, removeProject } = require("../../spec/helpers/project");
+const { LiveLspClient } = require("../../spec/helpers/live-lsp-client");
+const { exerciseServer } = require("../../spec/helpers/exercise-server");
 const clientConfiguration = () => requireIde("./lib/workspace-configuration");
 if (process.env.REQUIRE_LEMMINX) clientConfiguration();
 test("reject relative paths, directories, invalid JARs and unstable versions", async () => {
