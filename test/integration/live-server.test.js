@@ -56,7 +56,14 @@ liveSuite("ide-lemminx real LemMinX protocol and managed pipeline", () => {
   );
   it(
     "installs the verified full JAR through the real managed pipeline and removes it cleanly",
-    { timeout: 90000 },
+    {
+      timeout: 90000,
+      skip:
+        !process.env.CI &&
+        !process.env.REQUIRE_LEMMINX &&
+        process.env.LUMINE_TEST_MANAGED_INSTALL !== "1" &&
+        "Set LUMINE_TEST_MANAGED_INSTALL=1 to download and install the LemMinX JAR.",
+    },
     async () => {
       const packagePath = (await lumine.packages.loadPackage("ide")).path;
       const ManagedServers = require(path.join(packagePath, "lib", "managed-servers"));

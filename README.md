@@ -35,6 +35,10 @@ The wrapper is MIT licensed. [Eclipse LemMinX](https://github.com/eclipse-lemmin
 - `ide`: consumed to register the XML server and route its supported language features.
 - `background-tips.provider`: provided to background-tips with XML schema guidance.
 
+## Testing
+
+The managed installation test downloads and installs the LemMinX JAR in a temporary directory. Set `LUMINE_TEST_MANAGED_INSTALL=1` when running `npm test` locally to include it. The integration workflow enables this test with `REQUIRE_LEMMINX`.
+
 ## Contributing
 
 Got ideas to make this package better, found a bug, or want to help add new features? Just drop your thoughts on GitHub. Any feedback is welcome!
