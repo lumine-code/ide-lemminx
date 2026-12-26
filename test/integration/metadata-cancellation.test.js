@@ -7,13 +7,6 @@ describe("LemMinX metadata request lifetime", () => {
   const version = "0.31.2";
   const metadata = `<metadata><release>${version}</release></metadata>`;
   const response = (text) => ({ ok: true, text: async () => text });
-  function deferred() {
-    let resolve;
-    const promise = new Promise((done) => {
-      resolve = done;
-    });
-    return { promise, resolve };
-  }
   beforeEach(async () => {
     await lumine.packages.activatePackage("ide-lemminx");
     server = require("../../lib/server");
@@ -33,7 +26,7 @@ describe("LemMinX metadata request lifetime", () => {
     assert.equal(fetch.mock.callCount(), 0);
   });
   it("rejects a cancelled lookup even when fetch completes later", async (t) => {
-    const held = deferred();
+    const held = Promise.withResolvers();
     t.mock.method(global, "fetch", () => held.promise);
     const pending = server.latestServerVersion({ signal: controller.signal });
     controller.abort(new Error("cancelled fetch"));
@@ -41,7 +34,7 @@ describe("LemMinX metadata request lifetime", () => {
     await assert.rejects(pending, { message: "cancelled fetch" });
   });
   it("rejects cancellation while the metadata body is pending", async (t) => {
-    const held = deferred();
+    const held = Promise.withResolvers();
     let reading = false;
     const fetchResult = {
       ok: true,
@@ -59,7 +52,7 @@ describe("LemMinX metadata request lifetime", () => {
   });
   it("preserves the 30-second deadline across response-body parsing", async (t) => {
     const timeout = new AbortController(),
-      held = deferred();
+      held = Promise.withResolvers();
     const deadline = t.mock.method(AbortSignal, "timeout", () => timeout.signal);
     let reading = false;
     const fetchResult = {
@@ -100,7 +93,7 @@ describe("LemMinX metadata request lifetime", () => {
     });
   });
   it("does not download or validate a JAR after artifact metadata cancellation", async (t) => {
-    const held = deferred();
+    const held = Promise.withResolvers();
     let reading = false;
     const fetchResult = {
       ok: true,
@@ -141,7 +134,7 @@ describe("LemMinX metadata request lifetime", () => {
       const ide = (await lumine.packages.activatePackage("ide")).mainModule;
       await lumine.packages.activatePackage("ide-lemminx");
       const managed = ide.ensureManagedServers(),
-        held = deferred();
+        held = Promise.withResolvers();
       let signal;
       t.mock.method(global, "fetch", (_url, options) => {
         signal = options.signal;
