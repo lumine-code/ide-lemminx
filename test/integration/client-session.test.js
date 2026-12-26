@@ -9,15 +9,7 @@ const javaPath =
   (process.env.JAVA_HOME &&
     path.join(process.env.JAVA_HOME, "bin", process.platform === "win32" ? "java.exe" : "java"));
 const liveSuite = serverJar && javaPath ? describe : describe.skip;
-const until = async (check, label) => {
-  const deadline = Date.now() + 30000;
-  while (Date.now() < deadline) {
-    const result = await check();
-    if (result) return result;
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-  throw new Error(`${label} timed out`);
-};
+const until = (check, label) => globalThis.conditionPromise(check, label, 30000, 25);
 liveSuite("ide-lemminx actual editor providers", () => {
   let fixture, editors, paths, service, published, subscription;
 
